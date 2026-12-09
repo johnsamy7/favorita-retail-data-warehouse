@@ -15,6 +15,16 @@ BACKFILL_END = "2017-05-31"   # last day of history
 DAILY_START = "2017-06-01"    # first nightly batch (day after BACKFILL_END)
 CHUNK_SIZE = 1_000_000        # rows read into memory at a time
 REFERENCE_FILES = ["stores.csv", "items.csv", "holidays_events.csv"]
+# Fake changes to show SCD2: (date, key value, column, new value)
+STORE_CHANGES = [
+    ("2017-07-01", 5,  "cluster", 13),
+    ("2017-07-20", 10, "type",    "B"),
+    ("2017-07-20", 10, "cluster", 6),
+]
+ITEM_CHANGES = [
+    ("2017-06-15", 96995,  "class", 1016),
+    ("2017-08-01", 103520, "class", 1040),
+]
 
 # ---------- functions ----------
 def read_train_window(start=WINDOW_START, end=WINDOW_END):
@@ -113,7 +123,29 @@ def copy_reference_files():
         shutil.copy(RAW_DIR / name, backfill_dir / name)   # overwrites -> safe to re-run
         print(f"Copied {name}")
 
+
+def inject_reference_changes(file_name, key, changes):
+    """Deliver a full, updated copy of a reference file on each change date.
+    Changes add up: later files include all earlier changes."""
+    current = pd.read_csv(RAW_DIR / file_name)   # always start from the original
+
+    for day, key_value, column, new_value in sorted(changes):   # oldest first
+        row = current[key] == key_value
+        if not row.any():
+            raise ValueError(f"{key}={key_value} not found in {file_name}")
+
+        old_value = current.loc[row, column].iloc[0]
+        current.loc[row, column] = new_value          # apply the change
+
+        day_dir = LANDING_DIR / "daily" / day
+        day_dir.mkdir(parents=True, exist_ok=True)
+        current.to_csv(day_dir / file_name, index=False)   # full snapshot
+
+        print(f"{day}: {file_name} {key}={key_value} "
+              f"{column}: {old_value} -> {new_value}")
+
+
 # ---------- run ----------
 if __name__ == "__main__":
-    split_event_file("transactions.csv")   # re-run: overwrites, no duplicates
-    split_event_file("oil.csv")
+    inject_reference_changes("stores.csv", "store_nbr", STORE_CHANGES)
+    inject_reference_changes("items.csv", "item_nbr", ITEM_CHANGES)

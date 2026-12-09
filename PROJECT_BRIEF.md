@@ -34,6 +34,7 @@ A **pure data engineering portfolio project**: a production-style data warehouse
 | Warehouse | **PostgreSQL** (local, in Docker) |
 | Transformations | **dbt** (dbt-postgres) |
 | Infra | **Docker Compose** + **GitHub Actions CI** |
+| Language focus | **SQL first.** This project showcases SQL. Python only for the batch simulator (done) and a thin runner. Loading, audit log, profiling, cleaning, modeling and tests are all SQL (Postgres COPY, stored procedures, dbt). The big Python/Spark project comes later on Databricks. |
 | Loading pattern | **One historical backfill**, then **simulated daily batches** |
 | Gold modeling | **Kimball star schema** with **SCD Type 2** dimensions |
 | Data quality | **dbt tests + dbt model contracts + an audit log** per batch |
@@ -66,7 +67,12 @@ The owner chose: **"the AI builds, I learn"** — but in **very small steps** so
 6. **Keep code simple and readable.** Clear names, comments on *why*, no clever one-liners.
 7. **No large refactors** without asking.
 8. **Owner's machine:** Windows laptop, 16 GB RAM, Docker Desktop (WSL2). Keep memory use reasonable.
-9. **Git:** one branch per phase (`phase-0-setup`, `phase-2-bronze`, …), small commits with clear
+9. **Discovery first — never hand over the answer.** Do not tell the owner about data problems,
+   bugs or design needs in advance. First give him the full DISCOVERY code (profiling checks, queries),
+   explaining which standard check data engineers run and which common problem it usually reveals —
+   but NOT the fix and NOT the result. Only after he runs it and reports what he
+   found: explain it and build the fix together. Learning to find problems matters as much as fixing them.
+10. **Git:** one branch per phase (`phase-0-setup`, `phase-2-bronze`, …), small commits with clear
    messages, merge to `main` via PR when the phase is done and CI is green.
 
 ---
@@ -161,7 +167,7 @@ a working result, green tests, a short "what I learned" note, and (for milestone
 |---|---|---|---|
 | 0 | **Setup** | Repo structure, `docker-compose.yml` with Postgres, `.env`, Python env, pre-commit, schemas `bronze/silver/gold/ops` | Docker, Compose, env vars, git branching |
 | 1 | **Profile + batch simulator** | Profiling notes for each file, confirmed window, `simulator` script producing backfill + daily folders + injected SCD2 changes | How source systems deliver data; grain of each file |
-| 2 | **Bronze ingestion** | Python loader (COPY), metadata columns, `ops.audit_log`, idempotent reruns | Bulk loading, idempotency, batch tracking |
+| 2 | **Bronze ingestion** | SQL loading: `COPY` + a stored procedure `ops.load_day(date)`, metadata columns, `ops.audit_log`, idempotent reruns; data profiling in SQL | Bulk loading, PL/pgSQL, idempotency, batch tracking, SQL profiling |
 | 3 | **dbt + silver** | dbt project, sources, staging models, cleaning rules | dbt basics (source, ref, materializations, Jinja), cleaning in SQL |
 | 4 | **SCD2** | dbt snapshots for stores and items | Slowly changing dimensions, history keeping |
 | 5 | **Gold star schema** | Facts + dims, surrogate keys, incremental models, late-arriving data handling | Kimball modeling, grain, conformed dims, incremental merge |
