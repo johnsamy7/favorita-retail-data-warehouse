@@ -80,8 +80,27 @@ def write_daily_sales(start=DAILY_START, end=WINDOW_END):
     print(f"Daily batches written: {len(seen_dates)} days")
     return sorted(seen_dates)
 
+def write_transactions():
+    """Split transactions.csv like sales: one backfill file + one file per day."""
+    df = pd.read_csv(RAW_DIR / "transactions.csv")   # small file, no chunks needed
+    df = df[(df["date"] >= WINDOW_START) & (df["date"] <= WINDOW_END)]
+
+    # history part -> backfill
+    backfill_dir = LANDING_DIR / "backfill"
+    backfill_dir.mkdir(parents=True, exist_ok=True)
+    backfill = df[df["date"] <= BACKFILL_END]
+    backfill.to_csv(backfill_dir / "transactions.csv", index=False)
+
+    # nightly part -> next to that day's train.csv
+    daily = df[df["date"] >= DAILY_START]
+    for day, day_rows in daily.groupby("date"):
+        day_dir = LANDING_DIR / "daily" / day
+        day_dir.mkdir(parents=True, exist_ok=True)
+        day_rows.to_csv(day_dir / "transactions.csv", index=False)
+
+    print(f"Transactions: {len(backfill):,} backfill rows, "
+          f"{daily['date'].nunique()} daily files")
 
 # ---------- run ----------
 if __name__ == "__main__":
-    write_backfill_sales()
-    write_daily_sales()
+    write_transactions()
