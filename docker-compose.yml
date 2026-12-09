@@ -1,0 +1,15 @@
+services:
+  postgres:                      # name of our service (the "box")
+    image: postgres:16           # ready-made Postgres version 16 from Docker Hub
+    container_name: favorita_db  # friendly name so commands are easy to type
+    environment:                 # settings Postgres reads when it first starts
+       POSTGRES_USER: ${POSTGRES_USER}
+       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+       POSTGRES_DB:  ${POSTGRES_DB}      # creates this empty database automatically
+    ports:
+      - "${POSTGRES_PORT}:5432"            # your laptop's port : the container's port
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # keeps the data when the box is stopped
+
+volumes:
+  pgdata:                        # Docker manages this storage for us

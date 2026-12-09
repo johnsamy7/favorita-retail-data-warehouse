@@ -1,0 +1,6 @@
+# secrets
+.env
+
+# raw data — 5 GB, never goes to GitHub
+Raw Data/
+data/
