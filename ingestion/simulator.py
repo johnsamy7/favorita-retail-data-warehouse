@@ -3,7 +3,7 @@ Batch simulator: turns the raw Kaggle files into the batches a real
 shop system would deliver (one backfill + one folder per day).
 """
 from pathlib import Path
-
+import shutil
 import pandas as pd
 
 # ---------- settings ----------
@@ -14,7 +14,7 @@ WINDOW_END = "2017-08-15"     # last day in the dataset
 BACKFILL_END = "2017-05-31"   # last day of history
 DAILY_START = "2017-06-01"    # first nightly batch (day after BACKFILL_END)
 CHUNK_SIZE = 1_000_000        # rows read into memory at a time
-
+REFERENCE_FILES = ["stores.csv", "items.csv", "holidays_events.csv"]
 
 # ---------- functions ----------
 def read_train_window(start=WINDOW_START, end=WINDOW_END):
@@ -101,6 +101,15 @@ def write_transactions():
     print(f"Transactions: {len(backfill):,} backfill rows, "
           f"{daily['date'].nunique()} daily files")
 
+def copy_reference_files():
+    """Copy descriptive files (stores, items, holidays) into the backfill as-is."""
+    backfill_dir = LANDING_DIR / "backfill"
+    backfill_dir.mkdir(parents=True, exist_ok=True)
+
+    for name in REFERENCE_FILES:
+        shutil.copy(RAW_DIR / name, backfill_dir / name)   # overwrites -> safe to re-run
+        print(f"Copied {name}")
+        
 # ---------- run ----------
 if __name__ == "__main__":
-    write_transactions()
+    copy_reference_files()
