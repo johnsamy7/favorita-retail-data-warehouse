@@ -4,3 +4,7 @@
 # raw data — 5 GB, never goes to GitHub
 Raw Data/
 data/
+
+# python
+.venv/
+__pycache__/
