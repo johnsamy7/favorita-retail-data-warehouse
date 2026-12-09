@@ -80,26 +80,29 @@ def write_daily_sales(start=DAILY_START, end=WINDOW_END):
     print(f"Daily batches written: {len(seen_dates)} days")
     return sorted(seen_dates)
 
-def write_transactions():
-    """Split transactions.csv like sales: one backfill file + one file per day."""
-    df = pd.read_csv(RAW_DIR / "transactions.csv")   # small file, no chunks needed
+
+def split_event_file(file_name):
+    """Split a small daily file (e.g. transactions, oil) like sales:
+    history -> one backfill file, June-August -> one file per day."""
+    df = pd.read_csv(RAW_DIR / file_name)   # small file, no chunks needed
     df = df[(df["date"] >= WINDOW_START) & (df["date"] <= WINDOW_END)]
 
     # history part -> backfill
     backfill_dir = LANDING_DIR / "backfill"
     backfill_dir.mkdir(parents=True, exist_ok=True)
     backfill = df[df["date"] <= BACKFILL_END]
-    backfill.to_csv(backfill_dir / "transactions.csv", index=False)
+    backfill.to_csv(backfill_dir / file_name, index=False)
 
-    # nightly part -> next to that day's train.csv
+    # nightly part -> into that day's folder
     daily = df[df["date"] >= DAILY_START]
     for day, day_rows in daily.groupby("date"):
         day_dir = LANDING_DIR / "daily" / day
         day_dir.mkdir(parents=True, exist_ok=True)
-        day_rows.to_csv(day_dir / "transactions.csv", index=False)
+        day_rows.to_csv(day_dir / file_name, index=False)
 
-    print(f"Transactions: {len(backfill):,} backfill rows, "
+    print(f"{file_name}: {len(backfill):,} backfill rows, "
           f"{daily['date'].nunique()} daily files")
+
 
 def copy_reference_files():
     """Copy descriptive files (stores, items, holidays) into the backfill as-is."""
@@ -109,7 +112,8 @@ def copy_reference_files():
     for name in REFERENCE_FILES:
         shutil.copy(RAW_DIR / name, backfill_dir / name)   # overwrites -> safe to re-run
         print(f"Copied {name}")
-        
+
 # ---------- run ----------
 if __name__ == "__main__":
-    copy_reference_files()
+    split_event_file("transactions.csv")   # re-run: overwrites, no duplicates
+    split_event_file("oil.csv")
