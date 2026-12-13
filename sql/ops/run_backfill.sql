@@ -43,3 +43,11 @@ GROUP BY _batch_id;
 CALL ops.load_day('2017-09-01');
 
 SELECT * FROM ops.audit_log ORDER BY audit_id DESC LIMIT 3;
+
+CALL ops.load_day('2017-09-01');     -- missing delivery
+CALL ops.load_day('2017-07-02');     -- a normal day
+
+SELECT audit_id, batch_id, table_name, status, error_message
+FROM ops.audit_log
+ORDER BY audit_id DESC
+LIMIT 6;
