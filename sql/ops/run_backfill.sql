@@ -51,3 +51,6 @@ SELECT audit_id, batch_id, table_name, status, error_message
 FROM ops.audit_log
 ORDER BY audit_id DESC
 LIMIT 6;
+
+\timing on
+CALL ops.load_range('2017-06-01', '2017-08-15');
